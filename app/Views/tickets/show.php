@@ -5,12 +5,7 @@
 <?= $this->section('content') ?>
 <?php
 helper('tampilan');
-$kelas  = poster_kelas((string) $t['event_name']);
-$warna  = [
-    'poster-0' => ['#4f35e0', '#e8337a'], 'poster-1' => ['#0f766e', '#1e3a8a'], 'poster-2' => ['#b91c5c', '#6d28d9'],
-    'poster-3' => ['#c2410c', '#7f1d1d'], 'poster-4' => ['#1d4ed8', '#0e7490'], 'poster-5' => ['#581c87', '#172554'],
-];
-$p      = $warna[$kelas] ?? $warna['poster-0'];
+$p      = ['#f58a4b', '#b93a08'];   // gradasi header gambar unduhan
 $valid  = $t['status'] === 'valid';
 $used   = $t['status'] === 'used';
 $void   = $t['status'] === 'void';
@@ -18,30 +13,24 @@ $nama   = (string) $t['holder_name'];
 $tgl    = tgl_id($t['starts_at']);
 $lokasi = $t['venue'] . ', ' . $t['city'];
 ?>
-<div class="container et-wrap">
-    <a href="/tiket-saya" class="crumb"><?= ikon('back') ?> Tiket Saya</a>
+<div class="pb-etpage">
+<?= view('partials/subhead', ['balik' => '/tiket-saya', 'balikLabel' => 'Kembali ke Tiket Saya', 'judul' => 'Tiket Saya'], ['saveData' => false]) ?>
+<div class="et-wrap">
 
     <article class="eticket <?= $used ? 'is-used' : '' ?> <?= $void ? 'is-void' : '' ?>" aria-label="E-tiket atas nama <?= esc($nama, 'attr') ?>">
-        <header class="et-head poster <?= $kelas ?>">
-            <span class="et-label">E-Ticket</span>
-            <h1><?= esc($t['event_name']) ?></h1>
+        <header class="et-head">
+            <svg viewBox="0 0 350 118" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMin slice"><circle cx="290" cy="20" r="90" stroke="#fff" stroke-opacity=".4" stroke-width="2"/><circle cx="290" cy="20" r="52" stroke="#fff" stroke-opacity=".4" stroke-width="2"/></svg>
+            <span class="et-kat"><?= esc($t['type_name']) ?></span>
+            <h2 class="et-event pb-judul"><?= esc($t['event_name']) ?></h2>
         </header>
 
         <div class="et-body">
-            <p class="et-proof">Tanda bukti masuk</p>
-            <h2 class="et-name"><?= esc($nama) ?></h2>
-            <div class="et-badges">
-                <span class="tix-type"><?= esc($t['type_name']) ?></span>
-                <?php if ($valid): ?><span class="tix-status ok">VALID</span>
-                <?php elseif ($used): ?><span class="tix-status used">SUDAH DIPAKAI</span>
-                <?php else: ?><span class="tix-status void">DIBATALKAN</span><?php endif; ?>
-            </div>
+            <p class="et-proof">Atas nama</p>
+            <h3 class="et-name"><?= esc($nama) ?></h3>
 
             <dl class="et-info">
-                <div><dt>Kategori</dt><dd><?= esc($t['type_name']) ?></dd></div>
                 <div><dt>Tanggal</dt><dd><?= esc($tgl) ?></dd></div>
-                <div><dt>Lokasi</dt><dd><?= esc($lokasi) ?></dd></div>
-                <div><dt>Kode pesanan</dt><dd><?= esc($t['order_code']) ?></dd></div>
+                <div class="penuh"><dt>Lokasi</dt><dd><?= esc($lokasi) ?></dd></div>
             </dl>
         </div>
 
@@ -56,10 +45,13 @@ $lokasi = $t['venue'] . ', ' . $t['city'];
                          aria-label="Kode QR tiket atas nama <?= esc($nama, 'attr') ?>" data-code="<?= esc($t['code']) ?>"></div>
                     <?php if ($used): ?><span class="tix-stamp">Sudah dipakai</span><?php endif; ?>
                 </div>
+                <div class="et-stat">
+                    <?php if ($valid): ?><span class="tix-status ok">Belum dipakai</span>
+                    <?php else: ?><span class="tix-status used">Sudah dipakai</span><?php endif; ?>
+                    <span class="et-no">Pesanan <?= esc($t['order_code']) ?></span>
+                </div>
                 <?php if ($used): ?>
-                    <p class="tix-note mt-3 mb-0">Masuk pada <?= $t['used_at'] ? esc(tgl_id($t['used_at'], true, false)) : '-' ?></p>
-                <?php else: ?>
-                    <p class="tix-note mt-3 mb-0">Scan QR ini di pintu masuk. Satu QR hanya berlaku satu kali, jangan dibagikan ke orang lain.</p>
+                    <p class="tix-note mt-2 mb-0">Masuk pada <?= $t['used_at'] ? esc(tgl_id($t['used_at'], true, false)) : '-' ?></p>
                 <?php endif; ?>
             <?php endif; ?>
         </div>
@@ -67,7 +59,7 @@ $lokasi = $t['venue'] . ', ' . $t['city'];
 
     <?php if ($valid): ?>
         <div class="et-actions">
-            <button type="button" class="btn btn-primary btn-lg" id="btnUnduh"
+            <button type="button" class="pb-btn besar" id="btnUnduh"
                     data-id="<?= (int) $t['id'] ?>" data-code="<?= esc($t['code'], 'attr') ?>"
                     data-event="<?= esc($t['event_name'], 'attr') ?>" data-name="<?= esc($nama, 'attr') ?>"
                     data-type="<?= esc($t['type_name'], 'attr') ?>" data-date="<?= esc($tgl, 'attr') ?>"
@@ -76,13 +68,14 @@ $lokasi = $t['venue'] . ', ' . $t['city'];
                     data-file="tiket-<?= esc(preg_replace('/[^A-Za-z0-9]+/', '-', $nama), 'attr') ?>-<?= (int) $t['id'] ?>.png">
                 <?= ikon('download', 20) ?> Unduh tiket (gambar)
             </button>
-            <button type="button" class="btn btn-outline-primary btn-lg" id="btnLayar"><?= ikon('eye', 20) ?> Layar penuh</button>
-            <a href="/tiket-saya" class="btn btn-link">Selesai</a>
+            <button type="button" class="pb-btn besar garis" id="btnLayar"><?= ikon('eye', 20) ?> Layar penuh</button>
+            <a href="/tiket-saya" class="et-selesai">Selesai</a>
         </div>
         <p class="et-hint" id="unduhInfo" role="status" aria-live="polite"></p>
     <?php else: ?>
-        <div class="et-actions"><a href="/tiket-saya" class="btn btn-outline-primary btn-lg">Kembali ke Tiket Saya</a></div>
+        <div class="et-actions"><a href="/tiket-saya" class="pb-btn besar garis">Kembali ke Tiket Saya</a></div>
     <?php endif; ?>
+</div>
 </div>
 
 <!-- QR layar penuh untuk di gate -->
@@ -91,10 +84,10 @@ $lokasi = $t['venue'] . ', ' . $t['city'];
         <div class="modal-content tix-modal">
             <div class="modal-body text-center">
                 <p class="tix-modal-type"><?= esc($t['type_name']) ?></p>
-                <h2 class="h5 mb-3" id="qrModalLabel"><?= esc($nama) ?></h2>
+                <h2 class="h5 mb-3 fw-bold" id="qrModalLabel"><?= esc($nama) ?></h2>
                 <div class="qr-big" id="qrBig" role="img" aria-label="Kode QR besar"></div>
                 <p class="tix-note mt-3 mb-3">Naikkan kecerahan layar, lalu perlihatkan ke petugas.</p>
-                <button type="button" class="btn btn-outline-secondary w-100" data-bs-dismiss="modal">Tutup</button>
+                <button type="button" class="pb-btn besar gelap" data-bs-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>

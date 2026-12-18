@@ -11,38 +11,34 @@ foreach ($groups as $g) {
 }
 ?>
 
-<div class="page-head">
-    <div class="container">
-        <h1>Tiket Saya</h1>
-        <p class="text-muted mb-0">
-            <?php if ($total > 0): ?>
-                <?= (int) $total ?> tiket di <?= count($groups) ?> event<?= $aktifTotal > 0 ? ' · ' . $aktifTotal . ' siap dipakai' : '' ?>
-            <?php else: ?>
-                Tiket yang sudah kamu bayar akan muncul di sini.
-            <?php endif; ?>
-        </p>
-    </div>
-</div>
+<?= view('partials/subhead', [
+    'balik'      => '/',
+    'balikLabel' => 'Kembali ke beranda',
+    'judul'      => 'Tiket Saya',
+    'sub'        => $total > 0
+        ? (int) $total . ' tiket di ' . count($groups) . ' event' . ($aktifTotal > 0 ? ' · ' . $aktifTotal . ' siap dipakai' : '')
+        : 'Tiket yang sudah kamu bayar akan muncul di sini.',
+], ['saveData' => false]) ?>
 
-<div class="container pb-3">
+<div class="pb-isi lebar">
     <?php if ($total === 0): ?>
-        <div class="panel text-center py-5">
-            <div class="text-muted mb-2"><?= ikon('ticket', 40) ?></div>
-            <h2 class="h5">Belum ada tiket</h2>
-            <p class="text-muted">Pesan dulu di halaman event. Setelah dibayar, tiketmu langsung muncul di sini.</p>
-            <a href="/" class="btn btn-primary">Cari event</a>
+        <div class="pb-kosong">
+            <div class="ikon"><?= ikon('ticket', 36) ?></div>
+            <h2>Belum ada tiket</h2>
+            <p>Pesan dulu di halaman event. Setelah dibayar, tiketmu langsung muncul di sini.</p>
+            <a href="/" class="pb-btn">Cari event</a>
         </div>
     <?php else: ?>
         <ol class="tix-steps" aria-label="Cara memakai tiket">
-            <li><span>1</span> Pilih tiket, tekan <strong>Lihat e-tiket</strong></li>
-            <li><span>2</span> Tekan <strong>Unduh tiket</strong> agar tersimpan di HP</li>
-            <li><span>3</span> Tunjukkan QR ke petugas di gate</li>
+            <li><span>1</span><div>Pilih tiket, tekan <strong>Lihat e-tiket</strong></div></li>
+            <li><span>2</span><div>Tekan <strong>Unduh tiket</strong> agar tersimpan di HP</div></li>
+            <li><span>3</span><div>Tunjukkan QR ke petugas di gate</div></li>
         </ol>
 
         <?php if ($total > 5): ?>
             <div class="tix-search">
                 <label class="visually-hidden" for="cariTiket">Cari nama pemegang tiket</label>
-                <input id="cariTiket" type="search" class="form-control" placeholder="Cari nama pemegang tiket" autocomplete="off">
+                <input id="cariTiket" type="search" class="pb-cari" placeholder="Cari nama pemegang tiket" autocomplete="off">
             </div>
             <p class="tix-empty-search" id="cariKosong" hidden>Tidak ada tiket dengan nama itu.</p>
         <?php endif; ?>
@@ -51,10 +47,10 @@ foreach ($groups as $g) {
     <?php foreach ($groups as $g): $ev = $g['event']; ?>
         <section class="tix-group" aria-labelledby="ev<?= (int) $ev['event_id'] ?>">
             <header class="tix-group-head">
-                <span class="tix-thumb poster <?= poster_kelas((string) $ev['event_name']) ?>" aria-hidden="true"><?= ikon('music', 22) ?></span>
+                <?= view('partials/poster', ['e' => ['name' => $ev['event_name'], 'starts_at' => $ev['starts_at']], 'kelas' => 'mini'], ['saveData' => false]) ?>
                 <div class="tix-group-info">
                     <h2 id="ev<?= (int) $ev['event_id'] ?>"><?= esc($ev['event_name']) ?></h2>
-                    <p><?= ikon('calendar', 15) ?> <?= esc(tgl_id($ev['starts_at'])) ?></p>
+                    <p><?= ikon('calendar', 15) ?> <?= esc(tgl_singkat($ev['starts_at'])) ?></p>
                     <p><?= ikon('pin', 15) ?> <?= esc($ev['venue']) ?>, <?= esc($ev['city']) ?></p>
                 </div>
                 <span class="tix-count"><?= count($g['tickets']) ?> tiket</span>
@@ -70,13 +66,13 @@ foreach ($groups as $g) {
                             <p class="tix-meta"><span class="tix-type"><?= esc($t['type_name']) ?></span> <span>Pesanan <?= esc($t['order_code']) ?></span></p>
                         </div>
                         <?php if ($t['status'] === 'valid'): ?>
-                            <span class="tix-status ok">Siap dipakai</span>
+                            <span class="tix-status ok">Belum dipakai</span>
                         <?php elseif ($t['status'] === 'used'): ?>
                             <span class="tix-status used">Sudah dipakai</span>
                         <?php else: ?>
                             <span class="tix-status void">Dibatalkan</span>
                         <?php endif; ?>
-                        <a class="btn <?= $t['status'] === 'valid' ? 'btn-primary' : 'btn-outline-secondary' ?> tix-open" href="/tiket-saya/<?= (int) $t['id'] ?>">
+                        <a class="pb-btn kecil tix-open <?= $t['status'] === 'valid' ? '' : 'gelap' ?>" href="/tiket-saya/<?= (int) $t['id'] ?>">
                             Lihat e-tiket<span class="visually-hidden"> atas nama <?= esc($nama) ?></span> <?= ikon('arrow', 16) ?>
                         </a>
                     </article>

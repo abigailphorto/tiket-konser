@@ -94,10 +94,57 @@ if (! function_exists('ikon')) {
             'eye'      => '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
             'phone'    => '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>',
             'close'    => '<path d="M6 6l12 12M18 6L6 18"/>',
+            'search'   => '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+            'minus'    => '<path d="M5 12h14"/>',
+            'home'     => '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
         ][$nama] ?? '';
 
         return '<svg class="ikon" width="' . $ukuran . '" height="' . $ukuran . '" viewBox="0 0 24 24" fill="none" '
             . 'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" '
             . 'aria-hidden="true" focusable="false">' . $path . '</svg>';
+    }
+}
+
+if (! function_exists('tgl_singkat')) {
+    /**
+     * Contoh: "Sab, 9 Jan · 16.00" (untuk daftar yang sempit di HP).
+     */
+    function tgl_singkat(?string $waktu): string
+    {
+        if (empty($waktu) || ($ts = strtotime($waktu)) === false) {
+            return '-';
+        }
+
+        $hari  = [1 => 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+        $bulan = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+        return $hari[(int) date('N', $ts)] . ', ' . date('j', $ts) . ' ' . $bulan[(int) date('n', $ts)] . ' · ' . date('H.i', $ts);
+    }
+}
+
+if (! function_exists('poster_varian')) {
+    /**
+     * Pilih salah satu dari 3 varian poster bawaan (oranye, hitam, oranye muda)
+     * secara konsisten berdasarkan nama event.
+     */
+    function poster_varian(string $seed): int
+    {
+        return abs(crc32($seed)) % 3;
+    }
+}
+
+if (! function_exists('poster_url')) {
+    /**
+     * Alamat gambar poster unggahan EO, atau null bila belum ada
+     * (atau kolom poster belum dibuat di database).
+     */
+    function poster_url(array $event): ?string
+    {
+        $f = (string) ($event['poster'] ?? '');
+        if ($f === '' || ! preg_match('/^[a-f0-9]{16}\.(jpg|png|webp)$/', $f)) {
+            return null;
+        }
+
+        return is_file(FCPATH . 'uploads/posters/' . $f) ? '/uploads/posters/' . $f : null;
     }
 }

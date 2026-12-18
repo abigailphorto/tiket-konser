@@ -26,10 +26,14 @@ class Orders extends BaseController
 
         $sisa = (int) $type['quota'] - (int) $type['reserved_count'];
 
+        $maks = max(0, min((int) $event['max_tickets_per_user'], $sisa));
+
         return view('orders/create', [
-            'event' => $event,
-            'type'  => $type,
-            'maks'  => max(0, min((int) $event['max_tickets_per_user'], $sisa)),
+            'event'    => $event,
+            'type'     => $type,
+            'maks'     => $maks,
+            // Jumlah awal dibawa dari halaman detail event (?qty=2), dibatasi 1..maks
+            'qtyAwal'  => max(1, min((int) $this->request->getGet('qty'), max(1, $maks))),
         ]);
     }
 

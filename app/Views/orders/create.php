@@ -2,103 +2,137 @@
 
 <?= $this->section('title') ?>Pesan Tiket<?= $this->endSection() ?>
 
+<?php // Bar bayar menempel menggantikan tab bawah di HP ?>
+<?= $this->section('tanpaTab') ?>1<?= $this->endSection() ?>
+
 <?= $this->section('content') ?>
-<?php helper('tampilan'); ?>
+<?php
+helper('tampilan');
+$awal = max(1, (int) ($qtyAwal ?? 1));
+?>
 
-<div class="page-head">
-    <div class="container" style="max-width: 760px;">
-        <a href="/events/<?= esc($event['slug']) ?>" class="crumb"><?= ikon('back') ?> Kembali ke event</a>
-        <h1><?= esc($event['name']) ?></h1>
-        <p class="text-muted mb-0"><?= esc(tgl_id($event['starts_at'])) ?> &middot; <?= esc($event['venue']) ?>, <?= esc($event['city']) ?></p>
-    </div>
-</div>
+<?= view('partials/subhead', [
+    'balik'      => '/events/' . $event['slug'],
+    'balikLabel' => 'Kembali ke event',
+    'judul'      => 'Checkout',
+    'langkah'    => ['done', 'now', 'todo'],
+], ['saveData' => false]) ?>
 
-<div class="container pb-4" style="max-width: 760px;">
-    <ol class="steps" aria-label="Langkah pemesanan">
-        <li class="done"><span>Pilih tiket</span></li>
-        <li class="current" aria-current="step"><span>Data pemegang tiket</span></li>
-        <li><span>Pembayaran</span></li>
-    </ol>
-
+<div class="pb-isi">
     <?php if (session('error')): ?>
         <div class="alert alert-danger" role="alert"><?= esc(session('error')) ?></div>
     <?php endif; ?>
 
     <?php if ($maks < 1): ?>
-        <div class="alert alert-warning" role="alert">Tiket kategori ini tidak tersedia.</div>
-        <a href="/events/<?= esc($event['slug']) ?>" class="btn btn-outline-primary"><?= ikon('back', 16) ?> Pilih kategori lain</a>
+        <div class="pb-kosong">
+            <h2>Tiket kategori ini tidak tersedia</h2>
+            <p>Kategori ini sedang habis. Kamu bisa memilih kategori lain di halaman event.</p>
+            <a href="/events/<?= esc($event['slug']) ?>" class="pb-btn">Pilih kategori lain</a>
+        </div>
     <?php else: ?>
-        <form method="post" action="/orders" class="panel">
+        <form method="post" action="/orders" id="formPesan" class="pb-co">
             <?= csrf_field() ?>
             <input type="hidden" name="event_id" value="<?= (int) $event['id'] ?>">
             <input type="hidden" name="ticket_type_id" value="<?= (int) $type['id'] ?>">
+            <input type="hidden" id="qty" value="<?= $awal ?>">
 
-            <div class="d-flex justify-content-between align-items-start gap-3 pb-3 mb-3 border-bottom">
-                <div>
-                    <div class="text-muted small">Kategori tiket</div>
-                    <div class="fw-bold fs-5"><?= esc($type['name']) ?></div>
-                </div>
-                <div class="text-end">
-                    <div class="text-muted small">Harga per tiket</div>
-                    <div class="fw-bold fs-5"><?= rupiah($type['price']) ?></div>
-                </div>
+            <div class="pb-co-kiri">
+                <section class="pb-kartu" aria-label="Ringkasan pesanan">
+                    <div class="pb-ringkas">
+                        <?= view('partials/poster', ['e' => $event, 'kelas' => 'mini'], ['saveData' => false]) ?>
+                        <div class="min-w-0">
+                            <div class="nama"><?= esc($event['name']) ?></div>
+                            <div class="info"><?= esc(tgl_singkat($event['starts_at'])) ?> · <?= esc($event['venue']) ?>, <?= esc($event['city']) ?></div>
+                        </div>
+                    </div>
+                    <div class="pb-jenis">
+                        <div>
+                            <div class="kecil">Kategori tiket</div>
+                            <div class="besar"><?= esc($type['name']) ?></div>
+                        </div>
+                        <div class="text-end">
+                            <div class="kecil">Harga per tiket</div>
+                            <div class="besar"><?= rupiah($type['price']) ?></div>
+                        </div>
+                    </div>
+                    <div class="pb-jumlah">
+                        <div>
+                            <div class="besar" id="qtyLabel">Jumlah tiket</div>
+                            <div class="kecil">Maksimal <?= (int) $maks ?> tiket</div>
+                        </div>
+                        <div class="pb-step" role="group" aria-labelledby="qtyLabel">
+                            <button type="button" id="kurang" aria-label="Kurangi jumlah"><?= ikon('minus', 18) ?></button>
+                            <span class="q" id="qtyTampil" aria-live="polite"><?= $awal ?></span>
+                            <button type="button" id="tambah" class="tambah" aria-label="Tambah jumlah"><?= ikon('plus', 18) ?></button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="pb-kartu" aria-labelledby="judulPemegang">
+                    <h2 id="judulPemegang">Pemegang tiket</h2>
+                    <p class="pb-bantu">Satu tiket berlaku untuk satu orang. Isi nama lengkap tiap pemegang tiket sesuai identitas.</p>
+                    <div id="holders"></div>
+                </section>
             </div>
 
-            <div class="mb-4">
-                <label class="form-label" for="qty">Jumlah tiket</label>
-                <select id="qty" class="form-select" style="max-width: 160px;" aria-describedby="qty-help">
-                    <?php for ($i = 1; $i <= $maks; $i++): ?>
-                        <option value="<?= $i ?>"><?= $i ?></option>
-                    <?php endfor; ?>
-                </select>
-                <div id="qty-help" class="form-text">Maksimal <?= (int) $maks ?> tiket untuk kategori ini.</div>
-            </div>
-
-            <h2 class="h6">Pemegang tiket</h2>
-            <p class="text-muted small">Satu tiket berlaku untuk satu orang. Isi nama lengkap tiap pemegang tiket sesuai identitas.</p>
-            <div id="holders"></div>
-
-            <div class="order-summary border-top pt-3 mt-4">
-                <div class="d-flex justify-content-between align-items-center">
-                    <span class="fw-semibold">Total pembayaran</span>
-                    <span class="fs-4 fw-bold" id="total" aria-live="polite"><?= rupiah($type['price']) ?></span>
+            <aside class="pb-co-kanan">
+                <div class="pb-kartu pb-bayar">
+                    <h2>Rincian</h2>
+                    <div class="pb-baris"><span id="rincian"><?= esc($type['name']) ?> × <?= $awal ?></span><span id="subtotal"><?= rupiah($type['price'] * $awal) ?></span></div>
+                    <div class="pb-total-bar"><span>Total</span><strong id="total" aria-live="polite"><?= rupiah($type['price'] * $awal) ?></strong></div>
+                    <button type="submit" class="pb-btn besar pb-desk">Lanjut ke pembayaran <?= ikon('arrow', 18) ?></button>
+                    <p class="pb-catatan">Stok ditahan selama waktu pembayaran. Kalau lewat, stok dikembalikan.</p>
                 </div>
-            </div>
-
-            <button type="submit" class="btn btn-primary btn-lg w-100 mt-4">Lanjut ke Pembayaran <?= ikon('arrow', 18) ?></button>
+            </aside>
         </form>
+
+        <div class="pb-sticky">
+            <div>
+                <small>Total · <span id="qtyBar"><?= $awal ?></span> tiket</small>
+                <strong id="totalBar"><?= rupiah($type['price'] * $awal) ?></strong>
+            </div>
+            <button type="submit" form="formPesan" class="pb-btn">Lanjut bayar <?= ikon('arrow', 18) ?></button>
+        </div>
     <?php endif; ?>
 </div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
+<?php if ($maks >= 1): ?>
 <script>
-    const qty = document.getElementById('qty');
-    const box = document.getElementById('holders');
-    const totalEl = document.getElementById('total');
-    const harga = <?= json_encode((float) $type['price']) ?>;
+    (function () {
+        var qtyEl = document.getElementById('qty');
+        var box = document.getElementById('holders');
+        var harga = <?= json_encode((float) $type['price']) ?>;
+        var maks = <?= (int) $maks ?>;
+        var nama = <?= json_encode((string) $type['name']) ?>;
+        var kurang = document.getElementById('kurang');
+        var tambah = document.getElementById('tambah');
 
-    function rupiah(n) {
-        return 'Rp ' + Math.round(n).toLocaleString('id-ID');
-    }
+        function rupiah(n) { return 'Rp ' + Math.round(n).toLocaleString('id-ID'); }
+        function isi(id, teks) { var e = document.getElementById(id); if (e) { e.textContent = teks; } }
 
-    function render() {
-        if (!qty) return;
-        const n = parseInt(qty.value, 10);
-        const old = Array.from(box.querySelectorAll('input')).map(i => i.value);
-        box.innerHTML = '';
-        for (let i = 0; i < n; i++) {
-            box.insertAdjacentHTML('beforeend',
-                '<div class="mb-3"><label class="form-label" for="holder-' + (i + 1) + '">Nama pemegang tiket ' + (i + 1) + '</label>' +
-                '<input id="holder-' + (i + 1) + '" type="text" name="holder_names[]" class="form-control" maxlength="120" required autocomplete="off"></div>');
-            box.querySelectorAll('input')[i].value = old[i] || '';
+        function render() {
+            var n = parseInt(qtyEl.value, 10);
+            var lama = Array.prototype.map.call(box.querySelectorAll('input'), function (i) { return i.value; });
+            box.innerHTML = '';
+            for (var i = 0; i < n; i++) {
+                box.insertAdjacentHTML('beforeend',
+                    '<label class="pb-isian" for="holder-' + (i + 1) + '"><span>Nama pemegang tiket ' + (i + 1) + '</span>' +
+                    '<input id="holder-' + (i + 1) + '" type="text" name="holder_names[]" maxlength="120" required autocomplete="off" placeholder="Nama lengkap"></label>');
+                box.querySelectorAll('input')[i].value = lama[i] || '';
+            }
+            isi('qtyTampil', n); isi('qtyBar', n);
+            isi('rincian', nama + ' × ' + n);
+            isi('subtotal', rupiah(harga * n)); isi('total', rupiah(harga * n)); isi('totalBar', rupiah(harga * n));
+            kurang.disabled = n <= 1;
+            tambah.disabled = n >= maks;
         }
-        if (totalEl) totalEl.textContent = rupiah(harga * n);
-    }
 
-    if (qty) {
-        qty.addEventListener('change', render);
+        kurang.addEventListener('click', function () { qtyEl.value = Math.max(1, parseInt(qtyEl.value, 10) - 1); render(); });
+        tambah.addEventListener('click', function () { qtyEl.value = Math.min(maks, parseInt(qtyEl.value, 10) + 1); render(); });
         render();
-    }
+    })();
 </script>
+<?php endif; ?>
 <?= $this->endSection() ?>

@@ -12,15 +12,22 @@ class AdminEvents extends BaseController
     public function create()
     {
         return view('admin/event_form', [
-            'title'  => 'Buat event',
-            'event'  => null,
-            'locked' => false,
+            'title'     => 'Buat event',
+            'event'     => null,
+            'locked'    => false,
+            'posterAda' => $this->kolomPoster(),
         ]);
     }
 
     public function store()
     {
         [$data, $errors] = $this->parseEvent();
+        if (! $errors) {
+            [$poster, $errors] = $this->prosesPoster(null);
+            if (! $errors && $poster !== false) {
+                $data['poster'] = $poster;
+            }
+        }
         if ($errors) {
             return redirect()->back()->withInput()->with('errors', $errors);
         }
@@ -43,17 +50,24 @@ class AdminEvents extends BaseController
         $event = $this->findEvent($id);
 
         return view('admin/event_form', [
-            'title'  => 'Edit event',
-            'event'  => $event,
-            'locked' => true,
+            'title'     => 'Edit event',
+            'event'     => $event,
+            'locked'    => true,
+            'posterAda' => $this->kolomPoster(),
         ]);
     }
 
     public function update(int $id)
     {
-        $this->findEvent($id);
+        $lama = $this->findEvent($id);
 
         [$data, $errors] = $this->parseEvent();
+        if (! $errors) {
+            [$poster, $errors] = $this->prosesPoster($lama);
+            if (! $errors && $poster !== false) {
+                $data['poster'] = $poster;
+            }
+        }
         if ($errors) {
             return redirect()->back()->withInput()->with('errors', $errors);
         }
@@ -258,6 +272,66 @@ class AdminEvents extends BaseController
         ];
 
         return [$data, $errors];
+    }
+
+    /** Apakah kolom poster sudah dibuat di tabel events (lihat poster_event.sql)? */
+    private function kolomPoster(): bool
+    {
+        return \Config\Database::connect()->fieldExists('poster', 'events');
+    }
+
+    /**
+     * Simpan poster yang diunggah (opsional).
+     *
+     * @return array{0: string|null|false, 1: string[]} [nama file baru | null = hapus | false = tidak berubah, galat]
+     */
+    private function prosesPoster(?array $lama): array
+    {
+        if (! $this->kolomPoster()) {
+            return [false, []];
+        }
+
+        $file   = $this->request->getFile('poster');
+        $hapus  = (string) $this->request->getPost('hapus_poster') === '1';
+        $dir    = FCPATH . 'uploads/posters';
+        $hapusFile = static function (?array $e) use ($dir): void {
+            $f = (string) ($e['poster'] ?? '');
+            if ($f !== '' && preg_match('/^[a-f0-9]{16}\.(jpg|png|webp)$/', $f) && is_file($dir . '/' . $f)) {
+                @unlink($dir . '/' . $f);
+            }
+        };
+
+        if ($file !== null && $file->getError() !== UPLOAD_ERR_NO_FILE) {
+            if (! $file->isValid()) {
+                return [false, ['Poster gagal diunggah. Pastikan ukurannya maksimal 2 MB.']];
+            }
+            if ($file->getSize() > 2 * 1024 * 1024) {
+                return [false, ['Ukuran poster maksimal 2 MB.']];
+            }
+            $ekstensi = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$file->getMimeType()] ?? null;
+            if ($ekstensi === null || @getimagesize($file->getTempName()) === false) {
+                return [false, ['Poster harus berupa gambar JPG, PNG, atau WebP.']];
+            }
+            if (! is_dir($dir) && ! @mkdir($dir, 0775, true) && ! is_dir($dir)) {
+                return [false, ['Folder poster tidak bisa dibuat. Periksa izin folder public/uploads.']];
+            }
+
+            $nama = bin2hex(random_bytes(8)) . '.' . $ekstensi;
+            $file->move($dir, $nama);
+            if ($lama !== null) {
+                $hapusFile($lama);
+            }
+
+            return [$nama, []];
+        }
+
+        if ($hapus && $lama !== null && ! empty($lama['poster'])) {
+            $hapusFile($lama);
+
+            return [null, []];
+        }
+
+        return [false, []];
     }
 
     private function parseDate(string $v): ?string

@@ -11,67 +11,113 @@ $aktifTkt = strpos($path, '/tiket-saya') === 0;
 ob_start();
 echo $this->renderSection('title');
 $judul = trim(strip_tags(ob_get_clean()));
+
+// Halaman yang punya bar bawah sendiri (mis. detail event) menyembunyikan tab bawah
+ob_start();
+echo $this->renderSection('tanpaTab');
+$tanpaTab = trim(ob_get_clean()) !== '';
 ?>
 <!doctype html>
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0d0d0d">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Tiket Konser">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icons/ikon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="/icons/ikon-192.png">
     <title><?= esc($judul !== '' ? $judul . ' · Tiket Konser' : 'Tiket Konser') ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="/assets/css/app.css" rel="stylesheet">
+    <link href="/assets/css/pembeli.css" rel="stylesheet">
     <?= $this->renderSection('head') ?>
 </head>
-<body class="d-flex flex-column min-vh-100">
+<body class="pb d-flex flex-column min-vh-100 <?= $tanpaTab ? 'tanpa-tab' : '' ?>">
     <a class="skip-link" href="#konten">Lewati ke konten utama</a>
 
-    <header class="site-header">
-        <nav class="navbar navbar-expand-md" aria-label="Navigasi utama">
-            <div class="container">
-                <a class="brand" href="/">
-                    <span class="brand-mark"><?= ikon('ticket', 20) ?></span>
-                    Tiket Konser
-                </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuUtama"
-                        aria-controls="menuUtama" aria-expanded="false" aria-label="Buka menu">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="menuUtama">
-                    <ul class="navbar-nav me-auto ms-md-3 mt-3 mt-md-0">
-                        <li class="nav-item"><a class="nav-link <?= $aktifEvt ? 'active' : '' ?>" href="/" <?= $aktifEvt ? 'aria-current="page"' : '' ?>>Event</a></li>
-                        <li class="nav-item"><a class="nav-link <?= $aktifTkt ? 'active' : '' ?>" href="/tiket-saya" <?= $aktifTkt ? 'aria-current="page"' : '' ?>>Tiket Saya</a></li>
-                    </ul>
-                    <div class="d-flex flex-column flex-md-row align-items-md-center gap-3 py-3 py-md-0">
-                        <?php if ($loggedIn): ?>
-                            <span class="user-chip"><span class="avatar" aria-hidden="true"><?= esc($inisial) ?></span><?= esc($nama) ?></span>
-                            <form method="post" action="/keluar" class="m-0">
-                                <button class="btn btn-sm btn-light-ghost">Keluar</button>
-                            </form>
-                        <?php else: ?>
-                            <a class="btn btn-sm btn-light" href="/masuk">Masuk</a>
-                        <?php endif; ?>
-                    </div>
-                </div>
+    <header class="pb-header">
+        <div class="pb-bar">
+            <a class="pb-brand" href="/">
+                <span class="pb-mark"><?= ikon('ticket', 20) ?></span>
+                Tiket Konser
+            </a>
+
+            <nav class="pb-nav" aria-label="Navigasi utama">
+                <a href="/" class="<?= $aktifEvt ? 'on' : '' ?>" <?= $aktifEvt ? 'aria-current="page"' : '' ?>>Event</a>
+                <a href="/tiket-saya" class="<?= $aktifTkt ? 'on' : '' ?>" <?= $aktifTkt ? 'aria-current="page"' : '' ?>>Tiket Saya</a>
+            </nav>
+
+            <div class="pb-user">
+                <?php if ($loggedIn): ?>
+                    <span class="pb-userchip"><span class="pb-avatar" aria-hidden="true"><?= esc($inisial) ?></span><?= esc($nama) ?></span>
+                    <form method="post" action="/keluar" class="m-0 pb-keluar">
+                        <button class="pb-btn garis kecil">Keluar</button>
+                    </form>
+                    <button type="button" class="pb-avatar tombol" data-bs-toggle="offcanvas" data-bs-target="#akunSheet"
+                            aria-controls="akunSheet" aria-label="Akun saya"><?= esc($inisial) ?></button>
+                <?php else: ?>
+                    <a class="pb-btn kecil" href="/masuk">Masuk</a>
+                <?php endif; ?>
             </div>
-        </nav>
+        </div>
     </header>
 
     <main id="konten" class="flex-grow-1" tabindex="-1">
         <?= $this->renderSection('content') ?>
     </main>
 
-    <footer class="site-footer">
-        <div class="container d-flex flex-column flex-sm-row justify-content-between gap-2">
+    <footer class="pb-footer">
+        <div class="pb-footer-in">
             <span>&copy; <?= date('Y') ?> Tiket Konser. Beli tiket resmi, aman, dan mudah.</span>
-            <span><a href="/">Semua event</a> &middot; <a href="/tiket-saya">Tiket Saya</a></span>
+            <span><a href="/">Semua event</a><a href="/tiket-saya">Tiket Saya</a></span>
         </div>
     </footer>
 
+    <!-- Tab bawah (hanya di HP) -->
+    <nav class="pb-tabbar" aria-label="Menu utama">
+        <a class="pb-tab <?= $aktifEvt ? 'on' : '' ?>" href="/" <?= $aktifEvt ? 'aria-current="page"' : '' ?>><?= ikon('home', 24) ?>Event</a>
+        <a class="pb-tab <?= $aktifTkt ? 'on' : '' ?>" href="/tiket-saya" <?= $aktifTkt ? 'aria-current="page"' : '' ?>><?= ikon('ticket', 24) ?>Tiket Saya</a>
+        <?php if ($loggedIn): ?>
+            <button type="button" class="pb-tab" data-bs-toggle="offcanvas" data-bs-target="#akunSheet" aria-controls="akunSheet"><?= ikon('user', 24) ?>Akun</button>
+        <?php else: ?>
+            <a class="pb-tab" href="/masuk"><?= ikon('user', 24) ?>Masuk</a>
+        <?php endif; ?>
+    </nav>
+
+    <?php if ($loggedIn): ?>
+        <div class="offcanvas offcanvas-bottom pb-offcanvas" tabindex="-1" id="akunSheet" aria-labelledby="akunJudul">
+            <div class="offcanvas-header">
+                <h2 class="offcanvas-title h6 m-0" id="akunJudul">Akun saya</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
+            </div>
+            <div class="offcanvas-body pt-0">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <span class="pb-avatar" aria-hidden="true"><?= esc($inisial) ?></span>
+                    <div class="fw-bold"><?= esc($nama) ?></div>
+                </div>
+                <form method="post" action="/keluar" class="m-0">
+                    <button class="pb-btn gelap besar">Keluar</button>
+                </form>
+            </div>
+        </div>
+    <?php endif; ?>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+    <script>
+        // PWA: daftarkan service worker supaya situs bisa dipasang ke layar utama
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/sw.js').catch(function () {});
+            });
+        }
+    </script>
     <?= $this->renderSection('scripts') ?>
 </body>
 </html>
