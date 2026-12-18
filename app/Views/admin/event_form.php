@@ -34,7 +34,7 @@ $errors = session('errors') ?? [];
     </div>
 <?php endif; ?>
 
-<form method="post" action="<?= $action ?>" class="panel" style="max-width: 720px;">
+<form method="post" action="<?= $action ?>" class="panel" style="max-width: 720px;" enctype="multipart/form-data">
     <div class="mb-3">
         <label class="form-label" for="name">Nama event</label>
         <input id="name" name="name" class="form-control" maxlength="200" required value="<?= esc($v('name')) ?>">
@@ -65,6 +65,28 @@ $errors = session('errors') ?? [];
     <div class="mb-3">
         <label class="form-label" for="description">Deskripsi</label>
         <textarea id="description" name="description" rows="5" class="form-control"><?= esc($v('description')) ?></textarea>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" for="poster">Poster event (opsional)</label>
+        <?php if (! empty($posterAda)): ?>
+            <?php helper('tampilan'); $posterNow = $edit ? poster_url($event) : null; ?>
+            <?php if ($posterNow !== null): ?>
+                <div class="mb-2">
+                    <img src="<?= esc($posterNow, 'attr') ?>" alt="Poster saat ini" style="max-height: 160px; max-width: 100%; border-radius: 12px; border: 1px solid var(--line);">
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" name="hapus_poster" value="1" id="hapus_poster">
+                    <label class="form-check-label" for="hapus_poster">Hapus poster ini (kembali ke poster otomatis)</label>
+                </div>
+            <?php endif; ?>
+            <input id="poster" type="file" name="poster" accept="image/jpeg,image/png,image/webp" class="form-control" aria-describedby="poster-help">
+            <div id="poster-help" class="form-text">JPG, PNG, atau WebP, maksimal 2 MB. Paling bagus berbentuk potret (rasio 4:5). Kalau dikosongkan, situs memakai poster otomatis.</div>
+        <?php else: ?>
+            <div class="alert alert-info mb-0" role="note">
+                Fitur poster belum aktif. Jalankan file <code>poster_event.sql</code> sekali di database <code>tiket_konser</code>, lalu muat ulang halaman ini.
+            </div>
+        <?php endif; ?>
     </div>
 
     <div class="row g-3 mb-4">

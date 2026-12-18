@@ -20,7 +20,7 @@ $totalPendapatan = array_sum(array_column($events, 'pendapatan'));
     <div class="col-6 col-lg-3"><div class="live-card stat"><span class="live-label">Event</span><strong><?= count($events) ?></strong></div></div>
     <div class="col-6 col-lg-3"><div class="live-card stat"><span class="live-label">Tiket terjual</span><strong><?= number_format((int) $totalTerjual, 0, ',', '.') ?></strong></div></div>
     <div class="col-6 col-lg-3"><div class="live-card stat"><span class="live-label">Sudah masuk</span><strong><?= number_format((int) $totalMasuk, 0, ',', '.') ?></strong></div></div>
-    <div class="col-6 col-lg-3"><div class="live-card stat"><span class="live-label">Pendapatan</span><strong class="money">Rp <?= number_format((float) $totalPendapatan, 0, ',', '.') ?></strong></div></div>
+    <div class="col-6 col-lg-3"><div class="live-card stat stat-oranye"><span class="live-label">Pendapatan</span><strong class="money">Rp <?= number_format((float) $totalPendapatan, 0, ',', '.') ?></strong></div></div>
 </div>
 
 <h2 class="h5 mb-3">Semua event</h2>

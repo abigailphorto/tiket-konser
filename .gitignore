@@ -124,3 +124,13 @@ _modules/*
 
 /results/
 /phpunit.xml
+
+#-------------------------
+# Poster event yang diunggah EO
+#-------------------------
+/public/uploads/*
+
+#-------------------------
+# Dokumen laporan & logbook (bukan bagian kode)
+#-------------------------
+/Claude outputs/
